@@ -1,55 +1,66 @@
 import { Stack } from "expo-router";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { appwriteConfig, client, databases, Todo } from "@/utils/appwrite";
+import { ID, Query, TablesDB } from "react-native-appwrite";
 
-interface Todo {
-  id: string;
-  title: string;
-  completed: boolean;
-  createdAt: Date;
-}
-
-const initialTodos: Todo[] = [
-  {
-    id: "1",
-    title: "Buy groceries",
-    completed: false,
-    createdAt: new Date(),
-  },
-  {
-    id: "2",
-    title: "Buy groceries",
-    completed: true,
-    createdAt: new Date(),
-  },
-];
+const tablesDB = new TablesDB(client);
 
 export default function Index() {
-  const [todos, setTodos] = useState<Todo[]>(initialTodos);
+  const [todos, setTodos] = useState<Todo[]>([]);
 
-  const handleAddTodo = (title: string) => {
-    setTodos([
-      ...todos,
-      {
-        id: Math.random().toString(36).substring(2, 15),
+  useEffect(() => {
+    fetchTodos();
+  }, []);
+
+  async function fetchTodos() {
+    const { rows, total } = await tablesDB.listRows<Todo>({
+      databaseId: appwriteConfig.db,
+      tableId: appwriteConfig.tables.todos,
+      queries: [Query.select(["*"])],
+    });
+
+    setTodos(rows);
+  }
+
+  const handleAddTodo = async (title: string) => {
+    await tablesDB.createRow<Todo>({
+      databaseId: appwriteConfig.db,
+      tableId: appwriteConfig.tables.todos,
+      rowId: ID.unique(),
+      data: {
         title,
         completed: false,
-        createdAt: new Date(),
       },
-    ]);
+    });
+
+    fetchTodos();
   };
 
-  const handleDeleteTodo = (id: string) => {
-    setTodos(todos.filter((todo) => todo.id !== id));
+  const handleDeleteTodo = async (id: string) => {
+    await tablesDB.deleteRow({
+      databaseId: appwriteConfig.db,
+      tableId: appwriteConfig.tables.todos,
+      rowId: id,
+    });
+
+    fetchTodos();
   };
 
-  const handleToggleTodo = (id: string) => {
-    setTodos(
-      todos.map((todo) =>
-        todo.id === id ? { ...todo, completed: !todo.completed } : todo
-      )
-    );
+  const handleToggleTodo = async (id: string, completed: boolean) => {
+    const item = todos.find((todo) => todo.$id === id);
+    if (!item) return;
+
+    await tablesDB.updateRow<Todo>({
+      databaseId: appwriteConfig.db,
+      tableId: appwriteConfig.tables.todos,
+      rowId: id,
+      data: {
+        completed,
+      },
+    });
+    fetchTodos();
   };
 
   return (
@@ -63,14 +74,14 @@ export default function Index() {
       />
       <FlatList
         data={todos}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item.$id}
         contentContainerStyle={{ padding: 20, gap: 10 }}
         contentInsetAdjustmentBehavior="automatic"
         renderItem={({ item }) => (
           <TodoItem
             item={item}
             onDelete={handleDeleteTodo}
-            onToggle={handleToggleTodo}
+            onToggle={(id) => handleToggleTodo(id, !item.completed)}
           />
         )}
         ListHeaderComponent={<TodoInput onAddTodo={handleAddTodo} />}
@@ -148,7 +159,7 @@ function TodoItem({
   return (
     <Pressable
       onPress={() => {
-        onToggle(item.id);
+        onToggle(item.$id);
       }}
       style={{
         padding: 10,
@@ -188,7 +199,7 @@ function TodoItem({
 
       <Pressable
         onPress={() => {
-          onDelete(item.id);
+          onDelete(item.$id);
         }}
         style={{ marginLeft: "auto" }}
       >
