@@ -1,4 +1,4 @@
-import { Client, Databases, Models } from "react-native-appwrite";
+import { Client, Models, TablesDB } from "react-native-appwrite";
 
 const appwriteConfig = {
   endpoint: process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT!,
@@ -14,9 +14,9 @@ const client = new Client()
   .setProject(appwriteConfig.projectId)
   .setPlatform("host.exp.exponent");
 
-const databases = new Databases(client);
+const tablesDB = new TablesDB(client);
 
-export { databases, appwriteConfig, client };
+export { appwriteConfig, client, tablesDB };
 
 export interface Todo extends Models.Row {
   title: string;

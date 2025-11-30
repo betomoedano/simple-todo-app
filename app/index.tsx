@@ -2,10 +2,8 @@ import { Stack } from "expo-router";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { appwriteConfig, client, databases, Todo } from "@/utils/appwrite";
-import { ID, Query, TablesDB } from "react-native-appwrite";
-
-const tablesDB = new TablesDB(client);
+import { appwriteConfig, Todo, tablesDB } from "@/utils/appwrite";
+import { ID, Query } from "react-native-appwrite";
 
 export default function Index() {
   const [todos, setTodos] = useState<Todo[]>([]);
