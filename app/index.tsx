@@ -1,8 +1,20 @@
 import { Stack } from "expo-router";
-import { FlatList, Pressable, Text, TextInput, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+  AppState,
+  Button,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ExtensionStorage } from "@bacons/apple-targets";
 
+// Initialize storage with your group ID
+const storage = new ExtensionStorage("group.codewithbeto.todo");
+const STORAGE_KEY = "widget_todos";
 interface Todo {
   id: string;
   title: string;
@@ -26,10 +38,20 @@ const initialTodos: Todo[] = [
 ];
 
 export default function Index() {
-  const [todos, setTodos] = useState<Todo[]>(initialTodos);
+  const [todos, setTodos] = useState<Todo[]>([]);
+
+  useEffect(() => {
+    // use background
+    AppState.addEventListener("change", (status) => {
+      if (status === "background") {
+        ExtensionStorage.reloadWidget();
+        console.log("reload widget");
+      }
+    });
+  }, []);
 
   const handleAddTodo = (title: string) => {
-    setTodos([
+    const newTodos = [
       ...todos,
       {
         id: Math.random().toString(36).substring(2, 15),
@@ -37,19 +59,28 @@ export default function Index() {
         completed: false,
         createdAt: new Date(),
       },
-    ]);
+    ];
+    setTodos(newTodos);
+    storage.set(STORAGE_KEY, newTodos);
   };
 
   const handleDeleteTodo = (id: string) => {
-    setTodos(todos.filter((todo) => todo.id !== id));
+    const newTodos = todos.filter((todo) => todo.id !== id);
+    setTodos(newTodos);
+    storage.set(STORAGE_KEY, newTodos);
   };
 
   const handleToggleTodo = (id: string) => {
-    setTodos(
-      todos.map((todo) =>
-        todo.id === id ? { ...todo, completed: !todo.completed } : todo
-      )
+    const newTodos = todos.map((todo) =>
+      todo.id === id ? { ...todo, completed: !todo.completed } : todo
     );
+    setTodos(newTodos);
+    storage.set(STORAGE_KEY, newTodos);
+  };
+
+  const cleanWidgetData = () => {
+    storage.set(STORAGE_KEY, []);
+    setTodos([]);
   };
 
   return (
@@ -76,6 +107,7 @@ export default function Index() {
         ListHeaderComponent={<TodoInput onAddTodo={handleAddTodo} />}
         ListFooterComponent={<TodoFooter todos={todos} />}
       />
+      <Button title="Clean widget data" onPress={cleanWidgetData} />
     </>
   );
 }
